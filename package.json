@@ -1,0 +1,16 @@
+{
+  "name": "vk-chat-exporter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local DOM export of an open VK conversation",
+  "scripts": {
+    "check": "node --check vk_chat_exporter.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "^1.51.1"
+  }
+}
