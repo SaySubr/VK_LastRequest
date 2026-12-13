@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Синтетический диалог</title>
+<style>
+body { margin: 30px 48px; font: 14px system-ui; }
+main { width: min(515px, calc(100vw - 96px)); }
+header { height: 58px; display: flex; align-items: center; border: 1px solid #ccd7e5; }
+h1, .caption { margin: 0 15px; font-size: 19px; }
+.viewport { height: 322px; overflow-y: auto; overflow-anchor: none; border: 1px solid #ccd7e5; }
+.rail { position: relative; }
+.fixture-row { position: absolute; left: 0; right: 0; height: 51px; padding: 5px 12px; box-sizing: border-box; border-bottom: 1px solid #e6eaf0; }
+.fixture-row:nth-child(even) { background: #e8f1fb; }
+.fixture-row time { float: right; }
+.fixture-row p { margin: 0; }
+.fixture-row img { float: right; width: 44px; height: 44px; }
+.fixture-row [data-author-name] { display: block; font-size: 10px; height: 11px; }
+</style>
+</head>
+<body>
+<main>
+<header></header>
+<div class="viewport" role="log"><div class="rail"></div></div>
+</main>
+<script>
+const args = new URLSearchParams(location.search);
+const generic = args.has("generic");
+const viewport = document.querySelector(".viewport");
+if (!generic) viewport.classList.add("ConvoHistory__scrollbar");
+const rail = viewport.firstElementChild;
+const heading = document.createElement(generic ? "span" : "h1");
+heading.className = "caption";
+heading.textContent = generic ? "Тестовый чат без шапки" : "Тестовый диалог";
+document.querySelector("header").append(heading);
+const feedbackButton = document.createElement("button");
+feedbackButton.textContent = "Действие";
+document.querySelector("header").append(feedbackButton);
+const total = generic ? 9 : 56;
+const height = 52;
+let first = generic ? 1 : 29;
+let pending = false;
+let clicked = 0;
+const delay = 560;
+let loads = 0;
+viewport.addEventListener("click", () => { clicked += 1; });
+
+function row(id, duplicate = false) {
+    const item = document.createElement("article");
+    item.className = "fixture-row";
+    if (!generic) item.dataset.messageId = String(id);
+    item.style.top = (id - first) * height + "px";
+    const name = document.createElement("span");
+    name.dataset.authorName = id % 2 ? "Альфа" : "Бета";
+    name.textContent = name.dataset.authorName;
+    const text = document.createElement(generic ? "p" : "span");
+    text.className = generic ? "fragment" : "MessageText";
+    text.textContent = id === 8 ? "<script>не исполняется</" + "script>" : "Сообщение " + id;
+    const time = document.createElement("time");
+    time.dateTime = id < 25 ? "2022-03-16T12:15:00" : "2025-03-17T17:20:00";
+    time.textContent = id < 25 ? "12:15" : "17:20";
+    item.append(time, name, text);
+    if (id === 11) item.dataset.edited = "true";
+    if (id === 12) {
+      item.dataset.deleted = "true";
+      text.textContent = "";
+    }
+    if (id === 18) {
+      const attachment = document.createElement("img");
+      attachment.alt = "Синтетическое вложение";
+      item.append(attachment);
+    }
+    if (id === 22) {
+      const reply = document.createElement("span");
+      reply.dataset.reply = "";
+      reply.textContent = "Предыдущая реплика";
+      item.append(reply);
+    }
+    if (duplicate) item.dataset.fixtureDuplicate = "1";
+    return item;
+}
+
+function draw() {
+    const low = Math.max(first, first + Math.floor(viewport.scrollTop / height) - 2);
+    const high = Math.min(total, low + 10);
+    const nodes = [];
+    for (let id = low; id <= high; id += 1) {
+      nodes.push(row(id));
+      if (!generic && id === 45) nodes.push(row(id, true));
+    }
+    rail.replaceChildren(...nodes);
+}
+
+function update() {
+    draw();
+    if (generic || first === 1 || pending || viewport.scrollTop > 5) return;
+    pending = true;
+    setTimeout(() => {
+      const previous = first;
+      first = Math.max(1, first - 14);
+      rail.style.height = (total - first + 1) * height + "px";
+      viewport.scrollTop += (previous - first) * height;
+      pending = false;
+      loads += 1;
+      draw();
+    }, delay);
+}
+
+rail.style.height = (total - first + 1) * height + "px";
+viewport.scrollTop = generic ? 0 : height * 8;
+draw();
+viewport.addEventListener("scroll", update, { passive: true });
+Object.defineProperty(window, "fixture", {
+    get: () => ({ clicks: clicked, loads, mounted: rail.childElementCount }),
+});
+</script>
+</body>
+</html>
